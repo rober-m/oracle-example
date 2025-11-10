@@ -1,0 +1,188 @@
+asset OracleNFT = 0x86e4c24ecc59e0a5fa2915902a3bf74bb451f558680239c5158f5f9f."OracleNFT";
+
+// Party in charge of signing Update and Close transactions
+party Operator;
+// Party where we can send the discarded Oracle UTxO constent
+party Trash;
+// Address of the oracle smart contract
+party Oracle;
+// Party where we deploy the smart contracts
+party Mint;
+party Spend;
+// Address that pays for the deployment and minting fees
+party Deployer;
+
+// Oracle's Redeemer
+type OracleRedeemer {
+    Update,
+    Delete,
+}
+
+env {
+    // Output reference of the minting contract delpoyment
+    minting_contract_ref: UtxoRef,
+    // Output reference of the spending contract
+    spend_contract_ref: UtxoRef,
+    // Plutus version of the NFT minting policy
+    nft_script_version: Int,
+    // Script of the NFT minting policy
+    nft_script: Bytes,
+    // Script of the oracle spending validator
+    oracle_script: Bytes,
+    // Plutus version of the oracle spending validator
+    oracle_script_version: Int,
+}
+
+tx publish(
+    // Plutus version of the NFT minting policy
+    nft_script_version: Int,
+    // Script of the NFT minting policy
+    nft_script: Bytes,
+    // Script of the oracle spending validator
+    oracle_script: Bytes,
+    // Plutus version of the oracle spending validator
+    oracle_script_version: Int,
+) {
+    input gas {
+        from: Deployer,
+        min_amount: fees + Ada(10000000) + min_utxo(change),
+    }
+
+    output change {
+        to: Deployer,
+        amount: gas - fees - Ada(10000000),
+    }
+
+    cardano::publish {
+        to: Spend,
+        amount: Ada(5000000),
+        version: oracle_script_version,
+        script: oracle_script,
+    }
+
+    cardano::publish {
+        to: Mint,
+        amount: Ada(5000000),
+        version: nft_script_version,
+        script: nft_script,
+    }
+}
+
+
+tx create(
+    // Parameter of the Mingint Policy of the NFT
+    oracle_utxo_param: UtxoRef,
+    // Data to be stored in the oracle
+    rate: Int,
+) {
+    reference contract {
+        ref: minting_contract_ref,
+    }
+
+    input oracle_input {
+        ref: oracle_utxo_param,
+    }
+
+    // UTxO to pay for fees and min UTxO values
+    input gas {
+        from: Operator,
+        min_amount: min_utxo(oracle) + min_utxo(change) + fees,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: Ada(5000000),
+    }
+
+    mint {
+        amount: OracleNFT(1),
+        redeemer: (),
+    }
+
+    // Oracle UTxO with the minted NFT and the rate datum
+    output oracle {
+        to: Oracle,
+        amount: min_utxo(oracle) + OracleNFT(1),
+        datum: rate,
+    }
+
+    output change {
+        to: Operator,
+        amount: gas + oracle_input - fees - min_utxo(oracle),
+    }
+
+    signers {
+        Operator,
+    }
+}
+
+tx update(
+    // New data to be stored in the oracle
+    newRate: Int,
+) {
+    reference contract {
+        ref: spend_contract_ref,
+    }
+
+    input old_oracle {
+      min_amount: OracleNFT(1),
+      datum_is: Int,
+      redeemer: OracleRedeemer::Update {},
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: fees + min_utxo(oracle) + min_utxo(change),
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: Ada(5000000),
+    }
+
+    output oracle {
+        to: Oracle,
+        amount: min_utxo(oracle) + OracleNFT(1),
+        datum: newRate,
+    }
+
+    output change {
+        to: Operator,
+        amount: gas + old_oracle - OracleNFT(1),
+    }
+
+    signers {
+        Operator,
+    }
+}
+
+tx delete() {
+    reference contract {
+        ref: spend_contract_ref,
+    }
+
+    input old_oracle {
+      min_amount: OracleNFT(1),
+      datum_is: Int,
+      redeemer: OracleRedeemer::Delete {},
+    }
+
+    input gas {
+        from: Operator,
+        min_amount: min_utxo(trash) + fees,
+    }
+
+    collateral {
+        from: Operator,
+        min_amount: Ada(5000000),
+    }
+
+    output trash {
+        to: Trash,
+        amount: old_oracle + gas - fees,
+    }
+
+    signers {
+        Operator,
+    }
+}
