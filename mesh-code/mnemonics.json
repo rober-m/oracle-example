@@ -1,0 +1,52 @@
+{
+    "mnemonic1": [
+	"bench",   "misery",   "wage",
+	"evolve",  "knife",    "uncle",
+	"paddle",  "position", "immune",
+	"loop",    "material", "clump",
+	"artwork", "surge",    "female",
+	"table",   "cycle",    "super",
+	"water",   "charge",   "wish",
+	"regular", "cup",      "shield"
+    ],
+    "mnemonic2": [
+	"script", "sibling",  "betray",
+	"very",   "own",      "slice",
+	"spell",  "ball",     "various",
+	"fresh",  "hedgehog", "cement",
+	"normal", "snow",     "electric",
+	"fine",   "sentence", "alter",
+	"use",    "destroy",  "weasel",
+	"fruit",  "news",     "noise"
+    ],
+    "mnemonic3": [
+	"tomato",  "cycle",    "increase",
+	"unlock",  "diagram",  "judge",
+	"swim",    "say",      "mammal",
+	"phone",   "vocal",    "forum",
+	"mystery", "question", "amount",
+	"tide",    "muscle",   "armor",
+	"wrong",   "swear",    "bounce",
+	"fault",   "family",   "erupt"
+    ],
+    "mnemonic4": [
+	"hole",    "theme",   "foot",
+	"any",     "repeat",  "grass",
+	"payment", "gentle",  "now",
+	"mouse",   "one",     "ugly",
+	"leader",  "maid",    "crumble",
+	"creek",   "culture", "gap",
+	"subject", "hobby",   "shiver",
+	"crucial", "miracle", "strike"
+    ],
+    "mnemonic5": [
+	"valid",   "bulk",   "panel",
+	"hint",    "scrub",  "nut",
+	"erupt",   "unable", "lobster",
+	"spot",    "salmon", "story",
+	"bracket", "total",  "myth",
+	"ride",    "column", "heavy",
+	"lawsuit", "method", "round",
+	"train",   "hollow", "radio"
+    ]
+}

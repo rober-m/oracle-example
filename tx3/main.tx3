@@ -1,0 +1,158 @@
+asset OracleNFT = 0x56d86999178f355c8542e047fc64ce35a3a18cb6544d37800c656f4d."token"; // Cambiar el policy Id con el que salió en meshjs después de 0x
+
+// Party in charge of signing Update and Close transactions
+party Operator;
+// Party where we can send the discarded Oracle UTxO constent
+party Trash;
+// Address of the oracle smart contract
+party Oracle;
+party Minter;
+party Sender;
+
+// Oracle's Redeemer
+type OracleRedeemer {
+    Update,
+    Delete,
+}
+
+tx send_to_mesh_wallet(address: Address) {
+    input source {
+        from: Sender,
+        min_amount: Ada(100000000) + fees,
+    }
+    output {
+        to: address,
+        amount: Ada(100000000),
+    }
+    output {
+        to: Sender,
+        amount: source - Ada(100000000) - fees,
+    }
+}
+
+tx mint_nft(
+    // utxo_ref: UtxoRef,
+    minting_contract_ref: UtxoRef,
+) {
+
+    reference contract {
+      ref:minting_contract_ref,
+    }
+
+    input source {
+        from: Minter,
+        min_amount: fees,
+    }
+
+    mint {
+      amount: OracleNFT(1),
+      redeemer: (),
+    }
+    
+    output {
+        to: Minter,
+        amount: source + OracleNFT(1) - fees,
+    }
+}
+
+tx send_to_oracle(rate: Int) {
+  
+    // UTxO to pay for fees and min UTxO values
+    input gas {
+      from: Operator,
+      min_amount: OracleNFT(1) + min_utxo(oracle) + min_utxo(change) + fees,
+    }
+
+    // Oracle UTxO with the minted NFT and the rate datum
+    output oracle {
+      to: Oracle,
+      amount: min_utxo(oracle) + OracleNFT(1),
+      datum: rate,
+    }
+
+    output change {
+      to: Operator,
+      amount: gas - OracleNFT(1) - fees - min_utxo(oracle),
+    }
+
+}
+
+tx update(
+    // Output reference of the spending contract
+    spend_contract_ref: UtxoRef,
+    // New data to be stored in the oracle
+    newRate: Int,
+    // Output reference of the current oracle UTxO
+    old_oracle_ref: UtxoRef,
+) {
+    reference contract {
+      ref: spend_contract_ref,
+    }
+
+    input old_oracle {
+      ref: old_oracle_ref,
+      datum_is: Int,
+      redeemer: OracleRedeemer::Update {},
+    }
+
+    input gas {
+      from: Operator,
+      min_amount: fees + min_utxo(oracle) + min_utxo(change),
+    }
+
+    collateral {
+      from: Operator,
+      min_amount: Ada(5000000),
+    }
+
+    output oracle {
+      to: Oracle,
+      amount: min_utxo(oracle) + OracleNFT(1),
+      datum: newRate,
+    }
+
+    output change {
+      to: Operator,
+      amount: gas + old_oracle - OracleNFT(1) - min_utxo(oracle) - fees,
+    }
+
+    signers {
+      Operator,
+    }
+}
+
+tx delete(
+     // Output reference of the spending contract
+    spend_contract_ref: UtxoRef,
+    // Output reference of the current oracle UTxO
+    old_oracle_ref: UtxoRef,
+) {
+    reference contract {
+      ref: spend_contract_ref,
+    }
+
+    input old_oracle {
+      ref: old_oracle_ref,
+      datum_is: Int,
+      redeemer: OracleRedeemer::Delete {},
+    }
+
+    input gas {
+      from: Operator,
+      min_amount: min_utxo(trash) + fees,
+    }
+
+    collateral {
+      from: Operator,
+      min_amount: Ada(5000000),
+    }
+
+   output trash {
+     to: Trash,
+     amount: old_oracle + gas - fees,
+   }
+
+    signers {
+      Operator,
+    }
+}
